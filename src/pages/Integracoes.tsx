@@ -2,7 +2,7 @@ import { useState } from "react";
 import {
   MessageSquare, CheckCircle2, AlertCircle, ExternalLink, Send, Users,
   FileText, Shield, CalendarClock, UserCheck, UserMinus, Clock,
-  AlertTriangle, Phone,
+  AlertTriangle, Phone, Github, Key, Link, Unlink, Star, GitFork,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -86,6 +86,11 @@ const Integracoes = () => {
   const [followUpList, setFollowUpList] = useState(initialFollowUps);
   const [filterType, setFilterType] = useState("all");
   const [filterStatus, setFilterStatus] = useState("all");
+
+  const [githubConnected, setGithubConnected] = useState(false);
+  const [githubToken, setGithubToken] = useState("");
+  const [githubUser, setGithubUser] = useState<{ login: string; name: string; avatar_url: string; public_repos: number; followers: number } | null>(null);
+
   const { toast } = useToast();
 
   const handleConnect = () => {
@@ -123,6 +128,35 @@ const Integracoes = () => {
   const selectedCount = followUpList.filter((f) => f.selected).length;
   const selectedWithOptIn = followUpList.filter((f) => f.selected && f.optIn).length;
 
+  const handleGithubConnect = async () => {
+    if (!githubToken) {
+      toast({ title: "Token obrigatório", description: "Informe um Personal Access Token do GitHub.", variant: "destructive" });
+      return;
+    }
+    try {
+      const res = await fetch("https://api.github.com/user", {
+        headers: { Authorization: `Bearer ${githubToken}`, Accept: "application/vnd.github+json" },
+      });
+      if (!res.ok) {
+        toast({ title: "Token inválido", description: "Não foi possível autenticar com o GitHub. Verifique o token.", variant: "destructive" });
+        return;
+      }
+      const data = await res.json();
+      setGithubUser({ login: data.login, name: data.name, avatar_url: data.avatar_url, public_repos: data.public_repos, followers: data.followers });
+      setGithubConnected(true);
+      toast({ title: "GitHub conectado!", description: `Conta @${data.login} conectada com sucesso.` });
+    } catch {
+      toast({ title: "Erro de conexão", description: "Não foi possível alcançar a API do GitHub.", variant: "destructive" });
+    }
+  };
+
+  const handleGithubDisconnect = () => {
+    setGithubConnected(false);
+    setGithubUser(null);
+    setGithubToken("");
+    toast({ title: "GitHub desconectado", description: "A conta do GitHub foi desvinculada." });
+  };
+
   const handleBulkSend = () => {
     if (selectedCount === 0) {
       toast({ title: "Nenhum selecionado", description: "Selecione pelo menos um doador para enviar.", variant: "destructive" });
@@ -159,6 +193,7 @@ const Integracoes = () => {
           <TabsTrigger value="templates">Templates</TabsTrigger>
           <TabsTrigger value="envio">Envio de Teste</TabsTrigger>
           <TabsTrigger value="compliance">Compliance</TabsTrigger>
+          <TabsTrigger value="github">GitHub</TabsTrigger>
         </TabsList>
 
         {/* --- Follow-ups WhatsApp --- */}
@@ -487,6 +522,106 @@ const Integracoes = () => {
                   Mensagens proativas (fora da janela de 24h) só podem ser enviadas usando templates pré-aprovados. O doador deve ter dado opt-in explícito para receber comunicações.{" "}
                   <a href="https://developers.facebook.com/docs/whatsapp/overview/getting-opt-in/" target="_blank" rel="noopener noreferrer" className="underline">Saiba mais</a>
                 </p>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+        {/* --- GitHub --- */}
+        <TabsContent value="github" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <div className="flex items-center gap-2">
+                <Github className="w-5 h-5 text-foreground" />
+                <CardTitle className="text-base">Conta do GitHub</CardTitle>
+              </div>
+              <CardDescription>
+                Conecte sua conta do GitHub usando um Personal Access Token para integrar repositórios e automações.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {githubConnected && githubUser ? (
+                <>
+                  <div className="flex items-center gap-4 rounded-lg border p-4 bg-muted/40">
+                    <img src={githubUser.avatar_url} alt={githubUser.login} className="w-14 h-14 rounded-full border" />
+                    <div className="flex-1 min-w-0">
+                      <p className="font-semibold text-foreground truncate">{githubUser.name || githubUser.login}</p>
+                      <p className="text-sm text-muted-foreground">@{githubUser.login}</p>
+                      <div className="flex items-center gap-4 mt-1">
+                        <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                          <GitFork className="w-3 h-3" />{githubUser.public_repos} repositórios
+                        </span>
+                        <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                          <Users className="w-3 h-3" />{githubUser.followers} seguidores
+                        </span>
+                      </div>
+                    </div>
+                    <Badge variant="default" className="gap-1.5 shrink-0">
+                      <CheckCircle2 className="w-3.5 h-3.5" /> Conectado
+                    </Badge>
+                  </div>
+                  <Button variant="destructive" onClick={handleGithubDisconnect}>
+                    <Unlink className="w-4 h-4 mr-2" /> Desconectar conta
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800 dark:border-blue-800 dark:bg-blue-950/30 dark:text-blue-200">
+                    <p className="font-medium mb-1">Como gerar um Personal Access Token:</p>
+                    <ol className="list-decimal list-inside space-y-1 text-xs">
+                      <li>Acesse <a href="https://github.com/settings/tokens/new" target="_blank" rel="noopener noreferrer" className="underline inline-flex items-center gap-1">GitHub → Settings → Tokens <ExternalLink className="w-3 h-3" /></a></li>
+                      <li>Clique em <strong>Generate new token (classic)</strong></li>
+                      <li>Dê um nome descritivo e selecione o escopo <code className="bg-blue-100 px-1 rounded">read:user</code></li>
+                      <li>Copie o token gerado e cole abaixo</li>
+                    </ol>
+                  </div>
+                  <Separator />
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-1.5">
+                      <Key className="w-4 h-4" /> Personal Access Token
+                    </Label>
+                    <Input
+                      type="password"
+                      placeholder="ghp_xxxxxxxxxxxxxxxxxxxx"
+                      value={githubToken}
+                      onChange={(e) => setGithubToken(e.target.value)}
+                      className="font-mono"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      O token é usado apenas para autenticar sua conta. Nunca é armazenado sem criptografia.
+                    </p>
+                  </div>
+                  <Button onClick={handleGithubConnect} className="w-full sm:w-auto">
+                    <Link className="w-4 h-4 mr-2" /> Conectar conta do GitHub
+                  </Button>
+                </>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <div className="flex items-center gap-2">
+                <Star className="w-5 h-5 text-amber-500" />
+                <CardTitle className="text-base">Recursos disponíveis</CardTitle>
+              </div>
+              <CardDescription>O que você poderá fazer após conectar sua conta.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {[
+                  { icon: GitFork, title: "Sync de repositórios", desc: "Visualize repositórios vinculados à organização." },
+                  { icon: Shield, title: "Controle de acesso", desc: "Gerencie permissões de times e colaboradores." },
+                  { icon: FileText, title: "Relatórios de código", desc: "Acompanhe contribuições e histórico de commits." },
+                  { icon: MessageSquare, title: "Notificações", desc: "Receba alertas de issues e pull requests." },
+                ].map((r) => (
+                  <div key={r.title} className="flex items-start gap-3 rounded-lg border p-3">
+                    <r.icon className="w-5 h-5 text-primary mt-0.5 shrink-0" />
+                    <div>
+                      <p className="text-sm font-medium text-foreground">{r.title}</p>
+                      <p className="text-xs text-muted-foreground">{r.desc}</p>
+                    </div>
+                  </div>
+                ))}
               </div>
             </CardContent>
           </Card>
