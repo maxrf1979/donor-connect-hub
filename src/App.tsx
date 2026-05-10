@@ -16,6 +16,8 @@ import Configuracoes from "./pages/Configuracoes.tsx";
 import Integracoes from "./pages/Integracoes.tsx";
 import FollowUps from "./pages/FollowUps.tsx";
 import { DashboardLayout } from "./components/dashboard/DashboardLayout.tsx";
+import { ProtectedRoute } from "./components/ProtectedRoute.tsx";
+import { AuthProvider } from "./contexts/AuthContext.tsx";
 import NotFound from "./pages/NotFound.tsx";
 
 const queryClient = new QueryClient();
@@ -26,24 +28,28 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Index />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/cadastro" element={<Register />} />
-          <Route path="/dashboard" element={<DashboardLayout />}>
-            <Route index element={<Dashboard />} />
-            <Route path="doadores" element={<Doadores />} />
-            <Route path="campanhas" element={<Campanhas />} />
-            <Route path="telemarketing" element={<Telemarketing />} />
-            <Route path="followups" element={<FollowUps />} />
-            <Route path="usuarios" element={<Usuarios />} />
-            <Route path="relatorios" element={<Relatorios />} />
-            <Route path="configuracoes" element={<Configuracoes />} />
-            <Route path="integracoes" element={<Integracoes />} />
-          </Route>
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+        <AuthProvider>
+          <Routes>
+            <Route path="/" element={<Index />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/cadastro" element={<Register />} />
+            <Route path="/dashboard" element={<ProtectedRoute />}>
+              <Route element={<DashboardLayout />}>
+                <Route index element={<Dashboard />} />
+                <Route path="doadores" element={<Doadores />} />
+                <Route path="campanhas" element={<Campanhas />} />
+                <Route path="telemarketing" element={<Telemarketing />} />
+                <Route path="followups" element={<FollowUps />} />
+                <Route path="usuarios" element={<Usuarios />} />
+                <Route path="relatorios" element={<Relatorios />} />
+                <Route path="configuracoes" element={<Configuracoes />} />
+                <Route path="integracoes" element={<Integracoes />} />
+              </Route>
+            </Route>
+            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
